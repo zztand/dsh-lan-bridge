@@ -1,0 +1,12 @@
+# dsh-lan-bridge bundle patch：安装时把插件行插入 loader。
+#
+# 只声明 tools —— 其余服务（agentLoop / sessions / agentDefaultModel / approval /
+# userQuestions）在 apply() 里用 ctx.get() 可选获取。这样即使某台机器的 profile
+# 没有其中某项，插件也不会因为 inject 缺失而整行不激活（旧插件踩过的坑）。
+#
+# 卸载：给该行加 disabled: true，而不是删掉这个文件。
+- insert:
+    - id: lan-bridge
+      name: dsh-lan-bridge
+      inject: ['tools']
+      config: {}

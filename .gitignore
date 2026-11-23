@@ -1,0 +1,23 @@
+# 依赖
+node_modules/
+
+# 构建产物（安装包请从 Releases 下载）
+dist/
+tools/oneclick/*.zip
+
+# 运行时数据（绝不要提交：里面有你的主机列表、共享口令、令牌）
+state.json
+jobs.json
+bridge.log
+*.log
+out/
+uploads/
+packages/
+upgrade/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.bak-*

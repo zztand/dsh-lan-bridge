@@ -1,0 +1,38 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    # 测试里有一处要用 PowerShell 解压 zip（tools/make-package 与 upgrade 用例），所以在 Windows 上跑。
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '24']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: 语法检查（每个 JS 文件）
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Recurse -File -Include *.js,*.mjs | Where-Object { $_.FullName -notmatch 'node_modules' }
+          foreach ($f in $files) {
+            node --check $f.FullName
+            if ($LASTEXITCODE -ne 0) { throw "语法错误：$($f.FullName)" }
+          }
+          Write-Host "检查了 $($files.Count) 个文件，全部通过"
+
+      - name: 单测（10 套）
+        run: npm test
+
+      - name: 打包冒烟（能生成 zip）
+        run: npm run package

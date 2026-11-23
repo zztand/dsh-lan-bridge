@@ -1,0 +1,63 @@
+{
+  "name": "dsh-lan-bridge",
+  "version": "1.9.9",
+  "type": "module",
+  "description": "局域网派活桥：一句话（或侧栏面板点一下）把任务和文件发给另一台电脑的 DSH 自动执行，结果自动回到当前对话。零配置、零依赖。",
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "cordis-plugin",
+    "lan",
+    "distributed",
+    "remote-agent",
+    "peer-to-peer"
+  ],
+  "license": "MIT",
+  "private": true,
+  "icon": "icon.svg",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "src",
+    "locale",
+    "docs",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md",
+    "tools/"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "scripts": {
+    "package": "node tools/make-package.mjs",
+    "test": "node test/smoke.mjs && node test/trust.mjs && node test/progress.mjs && node test/panel-render.mjs && node test/upgrade.mjs && node test/autopick.mjs && node test/artifacts.mjs && node test/sessionjobs.mjs && node test/diskresume.mjs && node test/buttons.mjs"
+  }
+}

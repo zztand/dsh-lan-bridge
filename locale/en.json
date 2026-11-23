@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "LAN Dispatch Bridge (dsh-lan-bridge)",
+    "description": "Send a task plus its files to another PC's DSH on the LAN, and get the result back in this conversation. The agent collects the files itself from the conversation, so nothing is picked by hand. A \"LAN Dispatch\" panel in the sidebar manages hosts, shows the transfer progress bar, and streams what the remote agent is doing live; it jumps to the progress page as soon as a job starts. Dispatch admission defaults to \"ask me first\": an unknown PC must be approved once on this machine before it can send work. No dependencies, no YAML edits.",
+    "detail": "docs/detail.en.md"
+  }
+}

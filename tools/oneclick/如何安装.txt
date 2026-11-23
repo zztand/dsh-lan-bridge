@@ -1,0 +1,33 @@
+dsh-lan-bridge 一键安装 / 升级（这次是从 1.6.1 升到 1.7.0）
+====================================================
+
+一、你要做的（只有三步）
+
+1. 打开这个文件夹（就是本文件所在的文件夹，里面有 install-lan-bridge.cmd、
+   install-lan-bridge.ps1、dsh-lan-bridge-1.7.0.zip）。
+2. 双击 install-lan-bridge.cmd。
+   - 会弹一个黑窗口，刷几行日志，最后一行是「装好了：dsh-lan-bridge 1.7.0」就是成功。
+   - 如果显示 ❌，把窗口里最后几行贴给我，或者把同目录下的 install-*.log 发我。
+3. 完全退出 DSH（托盘图标也要退），再重新打开；浏览器里按 Ctrl+Shift+R 硬刷新。
+
+二、它到底做了什么（不用你操心，只是让你能核对）
+
+- 在 DSH 的 profile 目录（默认 C:\Users\<你>\.dsh\profiles\desktop）里找
+  node_modules\dsh-lan-bridge，以及 profile 清单 package.json 里 dsh-lan-bridge
+  登记的 link:/file: 目录；
+- 把 zip 里的新文件覆盖到这些地方（跳过 node_modules、dist、.git）；
+- 覆盖前把原来的 package.json 备份成 package.json.bak-<时间>；
+- 覆盖后核对版本号，不对就报错退出。
+
+不联网、不改 profile 的其它依赖、不需要管理员权限、不需要 pnpm。
+
+三、万一不对怎么回滚
+
+进到被覆盖的目录，把 package.json.bak-<时间> 改名回 package.json，
+再把原来的插件目录整体恢复（如果之前有备份的话），然后重启 DSH。
+
+四、装完之后
+
+那台机器的 dsh-lan-bridge 就是 1.7.0 了。从 1.6.4 起它带了 PUT /api/upgrade 接口，
+所以以后主控机这边只要在「局域网派活 → 主机」里点「更新插件」，
+或者在对话里说「给这台电脑更新一下插件」，就能直接推过去，不用再双击脚本。
