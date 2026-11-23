@@ -13,6 +13,14 @@
     "peer-to-peer"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zztand/dsh-lan-bridge.git"
+  },
+  "homepage": "https://github.com/zztand/dsh-lan-bridge#readme",
+  "bugs": {
+    "url": "https://github.com/zztand/dsh-lan-bridge/issues"
+  },
   "private": true,
   "icon": "icon.svg",
   "exports": {
