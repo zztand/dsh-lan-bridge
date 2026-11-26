@@ -78,6 +78,8 @@ node tools/make-package.mjs     # 或 pnpm package
 
 另外可选的「共享口令」更硬：设了之后**任何模式**下对方都必须带上同一个口令（适用于自己加进面板的手动主机）。授权可以随时在「已授权」列表里「收回」，收回后旧令牌立即失效。`/api/hello`、`/api/ping`、`/api/pair/status` 三条免检——只为了让对方能问出「我需要授权」。
 
+**面板接口接的是 DSH 自己的准入检查。** `/dsh-lan/*` 这组给左侧面板用的接口，每个请求先过 `connection.requestRejection()`——就是 DSH 用来保护自己 `/api` 的那套 Host/Origin 校验加浏览器登录态检查；拿不到这个服务的老运行时，退回插件自己的同源校验（Host 必须指向本机地址，挡 DNS rebinding；Origin、`Sec-Fetch-Site`、Referer 都要同源），不满足直接 403 并写日志。非 GET 另外要求 `x-dsh-lan-ui: 1`。本机脚本（curl、自动化）没有 `Origin`，照旧可用。1.9.11 起生效。
+
 ## 安装（两台机器各装一次）
 
 1. 把本目录拷到目标电脑。

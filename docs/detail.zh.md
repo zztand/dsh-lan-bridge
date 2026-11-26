@@ -256,7 +256,7 @@ DSH 左侧栏「局域网派活」→「派活」页：选主机 → 写提示�
 - 收回授权（「已授权」列表里点「收回」）会删除该条目，旧令牌立即失效，对方下次派活又要重新申请。
 - 「共享口令」（`lan_config` 的 `secret`）在任何模式下都额外生效：本机设了口令，对方就必须带同一个 `x-dsh-lan-secret`，否则 401 `BAD_SECRET`——`open` 模式也不能绕过。
 - 免检的三个接口只有 `/api/hello`、`/api/ping`、`/api/pair/status`：不加免检，对方连「我需要授权」都问不出来。
-- 面板接口只在 DSH 自己的 web 服务上（`/dsh-lan/*`），随 DSH 的登录态一起受保护；非 GET 请求还要求 `x-dsh-lan-ui: 1` 头，挡跨站伪造。
+- 面板接口挂在 DSH 自己的 web 服务上（`/dsh-lan/*`）。每个请求先怀疑 `connection.requestRejection({ headers })`——DSH 保护自己 `/api` 用的同一套检查（Host/Origin + 浏览器登录态），返回 401/403 就拒（1.9.11 起）；拿不到该服务时退回插件自己的同源校验：`Host` 必须是本机地址（loopback / 私有网段 / 本服务自己的 origin，挡 DNS rebinding）、`Origin` 必须与 `Host` 一致、`Sec-Fetch-Site` 必须是 `same-origin`/`none`、`Referer` 也必须同源；不合规一律 403 并把原因写进 `bridge.log`。没有 `Origin` 的本机脚本（curl、自动化、测试）照旧能用。非 GET 请求另外要求 `x-dsh-lan-ui: 1`。插件声明 `engines.dsh: ">=0.2.2-rc.5"`。
 - 目标机执行任务用的是它自己的 agent 会话，工作目录隔离在 `%USERPROFILE%\.dsh\dsh-lan\jobs\<任务号>\`，产物=目录里除 `in/`、日志、`answer.md` 之外的所有文件。会话会显式挂上 `standard` agent 预设，所以远端有完整的读写文件、执行命令、联网等工具；审批策略被强制设成「从不询问」，否则离线等待会卡死。
 
 ## 文件都在哪

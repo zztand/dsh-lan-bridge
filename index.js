@@ -148,7 +148,14 @@ export function apply(ctx, config = {}) {
     if (closed) return;
     const webServer = ctx.get('webServer');
     if (webServer && typeof webServer.register === 'function') {
-      disposeUi = mountUiApi({ webServer, service, state, log, rootDir: root });
+      disposeUi = mountUiApi({
+        webServer,
+        service,
+        state,
+        log,
+        rootDir: root,
+        connection: ctx.get('connection'),
+      });
       return;
     }
     if (attempt >= 20) {

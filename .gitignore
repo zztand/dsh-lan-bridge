@@ -21,3 +21,6 @@ upgrade/
 .DS_Store
 Thumbs.db
 *.bak-*
+
+# 打包时生成的说明文件（在 dist/ 与仓库根各有一份）
+安装说明*.txt

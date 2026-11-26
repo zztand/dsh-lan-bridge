@@ -2,6 +2,13 @@
 
 版本号只体现「有意义的改动」；每次改动都会重新打包 `dist/dsh-lan-bridge-<版本>.zip`。
 
+## 1.9.11
+
+- **面板接口接上 DSH 自己的准入检查**（对应榜单评审给出的披露）：`/dsh-lan/*` 之前只有 POST 检查一个自造的 `x-dsh-lan-ui` 头，GET 完全不校验——任何网页（尤其是 DNS rebinding 之后）都能读到主机列表、任务、提示词、结论和本地路径。现在每个请求都先问 `connection.requestRejection({ headers })`（Host/Origin 检查 + 浏览器登录态），它返回 401/403 就直接拒；拿不到这个服务时（老运行时）退回插件自己的同源校验；两道之外再加一道 `x-dsh-lan-ui` 管非 GET。
+- 插件自己的 `checkSameOrigin()` 保留为双保险：Host 必须指向本机地址（loopback / 私有网段 / 本服务自己的 origin，挡 DNS rebinding）、Origin 与 Host 一致、`Sec-Fetch-Site` 是 `same-origin`/`none`、Referer 同源。没有 Origin 的本机脚本（curl、自动化、测试）照旧可用。
+- `package.json` 增加 `engines.dsh: ">=0.2.2-rc.5"`（借用 `connection.requestRejection` 的版本下限；早期的 `>=0.2.3` 写错了——0.2.2-rc.5 是预发布版，semver 不满足 `>=0.2.3`，会让插件直接装不上）。
+- 新增 `test/sameorigin.mjs`（23 项）：单元测 `checkSameOrigin` 的十种输入，再起真实 HTTP 验证「同源 GET/POST 通过、跨站与 rebinding 被 403、伪造 `x-dsh-lan-ui` 也过不去」。
+
 ## 1.9.9
 
 - **不再猜主机**：不点名目标时，只有「当前只有一台在线」才自动派；两台及以上同时在线一律弹窗问，上次派过的那台只用来在弹窗里排第一。删掉了原来的「上次用过/已授权/不忙打分优先」自动选择。

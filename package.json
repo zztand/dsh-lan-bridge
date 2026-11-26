@@ -1,6 +1,6 @@
 {
   "name": "dsh-lan-bridge",
-  "version": "1.9.9",
+  "version": "1.9.11",
   "type": "module",
   "description": "局域网派活桥：一句话（或侧栏面板点一下）把任务和文件发给另一台电脑的 DSH 自动执行，结果自动回到当前对话。零配置、零依赖。",
   "keywords": [
@@ -62,10 +62,11 @@
     }
   },
   "engines": {
-    "node": "^22.19.0 || >=24.0.0"
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.2.2-rc.5"
   },
   "scripts": {
     "package": "node tools/make-package.mjs",
-    "test": "node test/smoke.mjs && node test/trust.mjs && node test/progress.mjs && node test/panel-render.mjs && node test/upgrade.mjs && node test/autopick.mjs && node test/artifacts.mjs && node test/sessionjobs.mjs && node test/diskresume.mjs && node test/buttons.mjs"
+    "test": "node test/smoke.mjs && node test/trust.mjs && node test/progress.mjs && node test/panel-render.mjs && node test/upgrade.mjs && node test/autopick.mjs && node test/artifacts.mjs && node test/sessionjobs.mjs && node test/diskresume.mjs && node test/sameorigin.mjs && node test/buttons.mjs"
   }
 }

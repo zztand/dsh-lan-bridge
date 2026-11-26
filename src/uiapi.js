@@ -22,13 +22,96 @@ function json(res, status, body) {
 }
 
 /**
+ * 面板接口的同源校验。
+ *
+ * DSH 的 webServer 只给插件 `register()`，不暴露准入钩子（requestRejection / admit），
+ * 所以挂上去的路由默认谁都够得着：浏览器里任何一个网页、DNS rebinding 后的假域名、
+ * 本机的其它进程。这里做三件事，够把「网页」这一类挡掉：
+ *
+ *  1. Host 必须指向本机地址（loopback / 私有网段 / 本服务自己的 origin）—— 挡 DNS rebinding；
+ *  2. Origin（如果有）必须和 Host 一致 —— 挡跨站 fetch / XHR；
+ *  3. Sec-Fetch-Site（如果有）必须是 same-origin 或 none —— 挡浏览器标记为跨站的请求；
+ *  4. Referer（如果有）也必须同源。
+ *
+ * 没有 Origin 的请求（curl、脚本、本机其它程序）放行：那是非浏览器客户端，
+ * 同源策略本来也管不到它们，这里挡的是「网页」。
+ *
+ * @returns {string} 空串表示通过，否则是拒绝原因（写进日志和响应体，便于排查）。
+ */
+export function checkSameOrigin(req, ownOrigin = '') {
+  const rawHost = String(req?.headers?.host || '');
+  if (!rawHost) return 'no-host';
+
+  let hostUrl;
+  try {
+    hostUrl = new URL(`http://${rawHost}`);
+  } catch {
+    return 'bad-host';
+  }
+  const hostname = hostUrl.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  const loopback = hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '::1';
+  const privateNet = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(hostname);
+  let ownMatch = false;
+  if (ownOrigin) {
+    try {
+      ownMatch = new URL(ownOrigin).host === hostUrl.host;
+    } catch {
+      ownMatch = false;
+    }
+  }
+  if (!loopback && !privateNet && !ownMatch) return 'host-not-local';
+
+  const origin = String(req?.headers?.origin || '');
+  if (origin) {
+    if (origin === 'null') return 'null-origin';
+    let parsed;
+    try {
+      parsed = new URL(origin);
+    } catch {
+      return 'bad-origin';
+    }
+    if (parsed.host !== hostUrl.host) return 'cross-origin';
+    const site = String(req?.headers?.['sec-fetch-site'] || '');
+    if (site && site !== 'same-origin' && site !== 'none') return 'cross-site';
+  }
+
+  const referer = String(req?.headers?.referer || '');
+  if (referer) {
+    try {
+      if (new URL(referer).host !== hostUrl.host) return 'cross-referer';
+    } catch {
+      return 'bad-referer';
+    }
+  }
+
+  return '';
+}
+
+/**
  * 把面板用的 JSON 接口挂到 DSH 自己的 web 服务上（同源，浏览器里直接 fetch 相对路径）。
  * 不新增端口、不弹浏览器、不需要 CORS。
  */
-export function mountUiApi({ webServer, service, state, log, rootDir }) {
+export function mountUiApi({ webServer, service, state, log, rootDir, connection }) {
   if (!webServer || typeof webServer.register !== 'function') {
     log?.warn?.('没有 webServer 服务，侧栏面板的接口没有挂上（面板会显示未连接）');
     return () => {};
+  }
+
+  // DSH 自带的准入检查（Host/Origin + 浏览器登录态）。0.2.2 起 connection 服务暴露了
+  // requestRejection()，就是把同一套检查应用到插件自己的 Web 路由上；拿不到就退回到
+  // 下面自己写的同源校验。
+  const admitByConnection =
+    connection && typeof connection.requestRejection === 'function'
+      ? (req) => {
+          try {
+            return connection.requestRejection({ headers: req.headers }) || 0;
+          } catch {
+            return 0;
+          }
+        }
+      : null;
+  if (!admitByConnection) {
+    log?.info?.('没有 connection.requestRejection 可借用，面板接口用插件自己的同源校验');
   }
 
   const uploadDir = path.join(rootDir || stateRoot(), 'uploads');
@@ -37,8 +120,37 @@ export function mountUiApi({ webServer, service, state, log, rootDir }) {
     return readJsonBody(req, limit);
   }
 
+  // 本机 DSH 的 origin（webServer 起监听后才拿得到；拿不到就不作为白名单项）。
+  let ownOrigin = '';
+  try {
+    ownOrigin = typeof webServer.getOrigin === 'function' ? String(webServer.getOrigin() || '') : '';
+  } catch {
+    ownOrigin = '';
+  }
+
   function guard(req, res) {
-    // 自定义头挡掉跨站表单提交（跨源带上它必然触发预检，而这里不应答预检）。
+    // 第一道：先问 DSH 自己（Host/Origin + 浏览器登录态），它说不让进就不让进。
+    if (admitByConnection) {
+      const status = admitByConnection(req);
+      if (status) {
+        log?.warn?.(
+          `拦掉一个没通过 DSH 准入检查的面板请求（${remoteIp(req)} host=${req.headers.host || '-'} origin=${req.headers.origin || '-'}）`,
+        );
+        json(res, status, { ok: false, error: '这个接口只接受本机 DSH 页面发起的请求', reason: 'connection-rejected' });
+        return false;
+      }
+    }
+    // 第二道：插件自己的同源校验（connection 不可用时的主力；可用时作为双保险，
+    // 顺带把「Host 不是本机地址」的 DNS rebinding 挡住）。
+    const why = checkSameOrigin(req, ownOrigin);
+    if (why) {
+      log?.warn?.(
+        `拦掉一个不属于本机页面的面板请求（${remoteIp(req)} host=${req.headers.host || '-'} origin=${req.headers.origin || '-'} 原因=${why}）`,
+      );
+      json(res, 403, { ok: false, error: '这个接口只接受本机 DSH 页面发起的请求', reason: why });
+      return false;
+    }
+    // 第二道：自定义头挡掉跨站表单提交（跨源带上它必然触发预检，而这里不应答预检）。
     if (req.method !== 'GET' && req.headers['x-dsh-lan-ui'] !== '1') {
       json(res, 403, { ok: false, error: '缺少 x-dsh-lan-ui 请求头' });
       return false;
@@ -49,6 +161,9 @@ export function mountUiApi({ webServer, service, state, log, rootDir }) {
   async function handle(req, res, url) {
     const sub = url.pathname.slice(PREFIX.length) || 'state';
     const method = req.method || 'GET';
+
+    // GET 也要过同源校验（以前只挡 POST，等于任何网页都能读 /dsh-lan/state）。
+    if (!guard(req, res)) return;
 
     if (method === 'GET' && (sub === 'state' || sub === 'state/')) {
       return json(res, 200, { ok: true, ...service.snapshot() });
@@ -64,7 +179,6 @@ export function mountUiApi({ webServer, service, state, log, rootDir }) {
     }
 
     if (method !== 'POST') return json(res, 405, { ok: false, error: `不支持的请求方法 ${method}` });
-    if (!guard(req, res)) return;
 
     // 按需同步：面板/对话小面板发现任务还没收尾时，主动去被控机问一次。
     if (sub === 'sync') {
